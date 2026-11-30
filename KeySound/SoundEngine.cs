@@ -7,9 +7,10 @@ namespace KeySound;
 sealed class SoundEngine : IDisposable
 {
     const int VK_BACK = 0x08;
-    const int VK_RETURN = 0x0D; 
+    const int VK_RETURN = 0x0D;
     const int VK_SPACE = 0x20;
 
+    readonly MMDevice _device;
     readonly WasapiOut _output;
     readonly MixingSampleProvider _mixer;
     readonly Random _rnd = new();
@@ -17,14 +18,18 @@ sealed class SoundEngine : IDisposable
     readonly float[][] _down, _up, _spaceDown, _spaceUp, _enterDown, _enterUp;
 
     public float Volume { get; set; } = 0.75f;
+    public string DeviceId { get; }
 
     public SoundEngine(string soundsFolder)
     {
+        using (var enumerator = new MMDeviceEnumerator())
+            _device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+
+        DeviceId = _device.ID;
+
         // Use the device's own sample rate so WASAPI doesn't need to resample
         int rate;
-        using (var enumerator = new MMDeviceEnumerator())
-        using (var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
-        using (var client = device.AudioClient)
+        using (var client = _device.AudioClient)
             rate = client.MixFormat.SampleRate;
 
         var format = WaveFormat.CreateIeeeFloatWaveFormat(rate, 2);
@@ -57,9 +62,24 @@ sealed class SoundEngine : IDisposable
         // ReadFully = true keeps the stream alive with silence -> no start-up delay per key
         _mixer = new MixingSampleProvider(format) { ReadFully = true };
 
-        _output = new WasapiOut(AudioClientShareMode.Shared, true, 15);
+        _output = new WasapiOut(_device, AudioClientShareMode.Shared, true, 15);
         _output.Init(_mixer);
         _output.Play();
+    }
+
+    // Returns the current default output device ID, or null if there is none
+    public static string GetDefaultDeviceId()
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            return device.ID;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public void Play(int vk, bool isDown)
@@ -213,6 +233,7 @@ sealed class SoundEngine : IDisposable
     {
         _output.Stop();
         _output.Dispose();
+        _device.Dispose();
     }
 }
 
