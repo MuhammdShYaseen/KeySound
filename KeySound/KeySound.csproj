@@ -8,6 +8,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>KeySound</AssemblyName>
     <RootNamespace>KeySound</RootNamespace>
+    <ApplicationIcon>keysound.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
