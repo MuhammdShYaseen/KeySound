@@ -7,7 +7,7 @@ namespace KeySound;
 sealed class SoundEngine : IDisposable
 {
     const int VK_BACK = 0x08;
-    const int VK_RETURN = 0x0D;
+    const int VK_RETURN = 0x0D; 
     const int VK_SPACE = 0x20;
 
     readonly WasapiOut _output;
